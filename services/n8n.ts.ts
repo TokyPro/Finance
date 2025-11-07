@@ -25,6 +25,28 @@ const sendRequest = async (data:string,userId:string)=>{
   
 }
 
+const ping = async ()=>{
+  try {
+    const res = await fetch(`https://n8n.arkeup.com/webhook/ping`, {
+      method : 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    })
+    console.log({res});
+    
+    if(!res.ok){
+      throw new Error(JSON.stringify(res))
+    }
+    const dataRes = await res.json() as {output:string}
+    return dataRes.output
+  } catch (error) {
+    console.error(error)
+    throw new Error(JSON.stringify(error))
+  }
+}
+
 export default{
-  sendRequest
+  sendRequest,
+  ping
 }

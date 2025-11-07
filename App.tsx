@@ -5,6 +5,7 @@ import AdminSettingsModal from './components/AdminSettingsModal';
 import type { ChatMessage } from './types';
 import { Role } from './types';
 import { sendMessageToN8n, reformatWithGemini } from './services/geminiService';
+import n8n from './services/n8n.ts';
 
 // Interface pour une conversation
 interface Conversation {
@@ -49,6 +50,12 @@ const App: React.FC = () => {
 
   useEffect(() => {
     // Toujours actif car on utilise n8n, pas Gemini API
+    setInterval(()=>{
+      n8n.ping().then(res=>{
+        console.log({res});
+        
+      })
+    },900000)
     setIsApiReady(true);
     try {
       const savedHistory = localStorage.getItem(CHAT_HISTORY_KEY);
