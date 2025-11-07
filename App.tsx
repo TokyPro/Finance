@@ -1,12 +1,12 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import ChatInterface from './components/ChatInterface';
 import HistorySidebar from './components/HistorySidebar';
-import AdminSettingsModal from './components/AdminSettingsModal'; // Import AdminSettingsModal
+import AdminSettingsModal from './components/AdminSettingsModal';
 import type { ChatMessage } from './types';
 import { Role } from './types';
-import { sendMessage, reformatWithGemini } from './services/geminiService'; // Import reformatWithGemini
+import { sendMessageToN8n, reformatWithGemini } from './services/geminiService';
 
-// New interface for a conversation
+// Interface pour une conversation
 interface Conversation {
   id: string;
   title: string;
@@ -22,11 +22,11 @@ const App: React.FC = () => {
   const [conversations, setConversations] = useState<Record<string, Conversation>>({});
   const [activeChatId, setActiveChatId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
-  const [isApiReady, setIsApiReady] = useState<boolean>(false);
-  const [isSidebarVisible, setIsSidebarVisible] = useState(false); // For mobile overlay
-  const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false); // New state for settings modal
-  const [webhookUrl, setWebhookUrl] = useState(() => localStorage.getItem('webhookUrl') || ''); // Webhook URL state
-  const [isWebhookActive, setIsWebhookActive] = useState(() => JSON.parse(localStorage.getItem('isWebhookActive') || 'false')); // Webhook active state
+  const [isApiReady, setIsApiReady] = useState<boolean>(true); // Toujours true car on utilise n8n
+  const [isSidebarVisible, setIsSidebarVisible] = useState(false);
+  const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
+  const [webhookUrl, setWebhookUrl] = useState(() => localStorage.getItem('webhookUrl') || '');
+  const [isWebhookActive, setIsWebhookActive] = useState(() => JSON.parse(localStorage.getItem('isWebhookActive') || 'false'));
 
   const createNewChat = (): string => {
     const id = Date.now().toString();
@@ -48,47 +48,23 @@ const App: React.FC = () => {
   };
 
   useEffect(() => {
-    if (process.env.API_KEY) {
-      setIsApiReady(true);
-      try {
-        const savedHistory = localStorage.getItem(CHAT_HISTORY_KEY);
-        const parsedHistory = savedHistory ? JSON.parse(savedHistory) : {};
-        if (Object.keys(parsedHistory).length > 0) {
-          setConversations(parsedHistory);
-          // Activate the most recent chat
-          const mostRecentId = Object.keys(parsedHistory).sort((a, b) => parseInt(b) - parseInt(a))[0];
-          setActiveChatId(mostRecentId);
-        } else {
-          const newId = createNewChat();
-          setActiveChatId(newId);
-        }
-      } catch (error) {
-        console.error("Failed to load chat history:", error);
+    // Toujours actif car on utilise n8n, pas Gemini API
+    setIsApiReady(true);
+    try {
+      const savedHistory = localStorage.getItem(CHAT_HISTORY_KEY);
+      const parsedHistory = savedHistory ? JSON.parse(savedHistory) : {};
+      if (Object.keys(parsedHistory).length > 0) {
+        setConversations(parsedHistory);
+        const mostRecentId = Object.keys(parsedHistory).sort((a, b) => parseInt(b) - parseInt(a))[0];
+        setActiveChatId(mostRecentId);
+      } else {
         const newId = createNewChat();
         setActiveChatId(newId);
       }
-    } else {
-      setIsApiReady(false);
-      setConversations({
-        'no-api-key': {
-          id: 'no-api-key',
-          title: 'Erreur de Configuration',
-          messages: [{
-            role: Role.MODEL,
-            content: `
-              <div class="bg-gradient-to-br from-red-900 via-gray-900 to-gray-900 p-6 rounded-2xl shadow-xl text-red-300 font-sans border border-red-800/50">
-                <h2 class="text-2xl font-bold mb-4 text-transparent bg-clip-text bg-gradient-to-r from-red-400 to-yellow-500">Configuration Requise</h2>
-                <p class="text-lg text-red-200">La clé API Gemini n'est pas configurée.</p>
-                <p class="mt-2">Cette application nécessite une clé API Gemini valide pour fonctionner. Veuillez vous assurer que la variable d'environnement <strong>API_KEY</strong> est définie par l'administrateur.</p>
-              </div>
-            `,
-          }],
-          fileData: '',
-          sheetData: '',
-          sheetTitle: null,
-        }
-      });
-      setActiveChatId('no-api-key');
+    } catch (error) {
+      console.error("Failed to load chat history:", error);
+      const newId = createNewChat();
+      setActiveChatId(newId);
     }
   }, []);
 
@@ -101,27 +77,24 @@ const App: React.FC = () => {
   const handleNewChat = () => {
     const newId = createNewChat();
     setActiveChatId(newId);
-    setIsSidebarVisible(false); // Close sidebar on mobile after creating new chat
+    setIsSidebarVisible(false);
   };
 
   const handleSelectChat = (id: string) => {
     setActiveChatId(id);
-    setIsSidebarVisible(false); // Close sidebar on mobile after selection
+    setIsSidebarVisible(false);
   };
   
   const handleDeleteChat = (id: string) => {
-    // Use the functional update form to avoid stale state issues.
     setConversations(prevConversations => {
         const newConversations = { ...prevConversations };
         delete newConversations[id];
         
-        // If the deleted chat was the active one, find a new one to activate.
         if (activeChatId === id) {
             const remainingIds = Object.keys(newConversations).sort((a,b) => parseInt(b) - parseInt(a));
             if (remainingIds.length > 0) {
                 setActiveChatId(remainingIds[0]);
             } else {
-                // If no chats are left, create a new one.
                 const newId = Date.now().toString();
                 newConversations[newId] = {
                      id: newId,
@@ -134,7 +107,7 @@ const App: React.FC = () => {
         }
         return newConversations;
     });
-};
+  };
   
   const updateActiveConversation = (updater: (prev: Conversation) => Conversation) => {
     if (activeChatId) {
@@ -154,7 +127,7 @@ const App: React.FC = () => {
   };
   
   const handleSendMessage = useCallback(async (message: string) => {
-    if (!isApiReady || !activeChatId || !conversations[activeChatId]) return;
+    if (!activeChatId || !conversations[activeChatId]) return;
 
     const activeConv = conversations[activeChatId];
     
@@ -182,33 +155,13 @@ const App: React.FC = () => {
 
     try {
       let responseContent: string;
-      if (isWebhookActive && webhookUrl) {
-        // Send message to webhook
-        const webhookResponse = await fetch(webhookUrl, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            message,
-            dataContext,
-            history: updatedMessages,
-          }),
-        });
-
-        if (!webhookResponse.ok) {
-          throw new Error(`Webhook error: ${webhookResponse.statusText}`);
-        }
-        const webhookData = await webhookResponse.json();
-        // Assuming webhookData contains a 'response' field with the text
-        const rawWebhookResponse = webhookData.response || JSON.stringify(webhookData);
-        responseContent = await reformatWithGemini(rawWebhookResponse); // Reformat webhook response using Gemini
-      } else {
-        // Send message to Gemini service
-        responseContent = await sendMessage(message, dataContext, updatedMessages);
-      }
       
-      // No need to clean response if it's already formatted HTML
+      // Utiliser votre service n8n directement
+      responseContent = await sendMessageToN8n(message, dataContext, updatedMessages, activeChatId);
+      
+      // Si le service n8n renvoie déjà un JSON avec graph et text, vous pouvez le traiter ici
+      // Si ce n'est pas le cas, le service n8n devra renvoyer le format approprié
+      
       updateActiveConversation(conv => ({
           ...conv,
           messages: [...updatedMessages, { role: Role.MODEL, content: responseContent }]
@@ -228,7 +181,7 @@ const App: React.FC = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [activeChatId, conversations, isApiReady, isWebhookActive, webhookUrl]); // Add webhookUrl and isWebhookActive to dependencies
+  }, [activeChatId, conversations]); // Mis à jour pour enlever les dépendances inutiles
 
   const activeConversation = activeChatId ? conversations[activeChatId] : null;
   const historyForSidebar = Object.values(conversations)
@@ -267,7 +220,7 @@ const App: React.FC = () => {
                       Assistant d'Analyse de Données
                       </h1>
                       <p className="mt-1 text-sm text-gray-400">
-                      Propulsé par Gemini 2.5 Flash
+                      Propulsé par votre service n8n
                       </p>
                   </div>
                   <button onClick={() => setIsSettingsModalOpen(true)} className="p-2 rounded-full hover:bg-gray-800 ml-2" aria-label="Open settings">
@@ -286,7 +239,7 @@ const App: React.FC = () => {
                           sheetTitle={activeConversation.sheetTitle}
                           onSetFileData={handleSetFileData}
                           onSetSheetData={handleSetSheetData}
-                          isWebhookActive={isWebhookActive} // Pass isWebhookActive to ChatInterface
+                          isWebhookActive={isWebhookActive}
                        />
                   ) : (
                       <div className="w-full h-full flex items-center justify-center">
