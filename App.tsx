@@ -55,7 +55,7 @@ const App: React.FC = () => {
         console.log({res});
         
       })
-    },900000)
+    },60000)
     setIsApiReady(true);
     try {
       const savedHistory = localStorage.getItem(CHAT_HISTORY_KEY);
