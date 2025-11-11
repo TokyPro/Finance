@@ -183,10 +183,13 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({ messages, onSendMessage, 
           ))}
           {isLoading && (
               <div className="w-full flex justify-start mb-4">
-                  <div className="max-w-xl px-5 py-3 rounded-2xl shadow-md bg-gray-700 self-start rounded-bl-none flex items-center space-x-2">
+                  <div className="max-w-xl px-5 py-3 rounded-2xl shadow-md bg-gray-700 self-start rounded-bl-none flex items-center space-x-3">
+                    <div className="flex items-center space-x-2">
                       <div className="w-2 h-2 bg-cyan-400 rounded-full animate-pulse [animation-delay:-0.3s]"></div>
-                    <div className="w-2 h-2 bg-cyan-400 rounded-full animate-pulse [animation-delay:-0.15s]"></div>
-                    <div className="w-2 h-2 bg-cyan-400 rounded-full animate-pulse"></div>
+                      <div className="w-2 h-2 bg-cyan-400 rounded-full animate-pulse [animation-delay:-0.15s]"></div>
+                      <div className="w-2 h-2 bg-cyan-400 rounded-full animate-pulse"></div>
+                    </div>
+                    <span className="text-gray-300 text-sm">Génération de la réponse en cours...</span>
                   </div>
               </div>
           )}
