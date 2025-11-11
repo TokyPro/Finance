@@ -1,0 +1,14 @@
+name: Ping Render Frontend
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'  # toutes les 10 minutes
+  workflow_dispatch:  # permet de lancer manuellement
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping frontend URL
+        run: |
+          curl -s https://assistantanalyse.onrender.com/
