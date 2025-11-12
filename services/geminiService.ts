@@ -30,7 +30,7 @@ export const sendMessageToN8n = async (
   };
   
   try {
-    const response = await n8n.sendRequest(JSON.stringify(fullMessage), userId);
+    const response = await n8n.sendRequest(message, userId);
     return response;
   } catch (error) {
     console.error('Error sending message to n8n:', error);
